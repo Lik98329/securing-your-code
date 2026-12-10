@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172b">
+  <title>计算器</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #10172b;
+      color: #f7f8ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 18% 15%, rgb(91 74 190 / 24%), transparent 42%),
+        radial-gradient(ellipse at 85% 85%, rgb(28 155 190 / 18%), transparent 38%),
+        #10172b;
+    }
+
+    .calculator {
+      width: min(100%, 380px);
+      padding: 28px;
+      border: 1px solid rgb(255 255 255 / 10%);
+      border-radius: 30px;
+      background: linear-gradient(155deg, rgb(35 44 69 / 96%), rgb(24 31 51 / 98%));
+      box-shadow: 0 28px 80px rgb(0 0 0 / 42%), inset 0 1px rgb(255 255 255 / 8%);
+    }
+
+    .heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+
+    .heading h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+
+    .keyboard-hint {
+      color: #9da8c2;
+      font-size: 0.75rem;
+    }
+
+    .display {
+      min-height: 116px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      overflow: hidden;
+      padding: 12px 4px 24px;
+      text-align: right;
+    }
+
+    .expression {
+      min-height: 24px;
+      margin-bottom: 8px;
+      color: #9da8c2;
+      font-size: 0.95rem;
+    }
+
+    .current-value {
+      width: 100%;
+      overflow: hidden;
+      color: #fff;
+      font-size: clamp(2.5rem, 11vw, 3.65rem);
+      font-weight: 350;
+      letter-spacing: -0.055em;
+      line-height: 1.1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button {
+      min-height: 66px;
+      border: 1px solid transparent;
+      border-radius: 20px;
+      background: #303a56;
+      color: #f6f7fc;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.3rem;
+      font-weight: 550;
+      transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover {
+      background: #3b4767;
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #aeb8ff;
+      outline-offset: 3px;
+    }
+
+    .utility {
+      background: #414b65;
+      color: #dce2f3;
+    }
+
+    .operator {
+      background: #3a3b67;
+      color: #c4c6ff;
+    }
+
+    .operator:hover {
+      background: #484981;
+    }
+
+    .equals {
+      background: linear-gradient(145deg, #8276f5, #625be2);
+      box-shadow: 0 8px 20px rgb(106 96 235 / 26%);
+      color: white;
+    }
+
+    .equals:hover {
+      background: linear-gradient(145deg, #9389ff, #716af0);
+    }
+
+    .zero {
+      grid-column: span 2;
+      text-align: left;
+      padding-left: 27px;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 16px;
+      }
+
+      .calculator {
+        padding: 22px;
+        border-radius: 26px;
+      }
+
+      .keys {
+        gap: 10px;
+      }
+
+      button {
+        min-height: 62px;
+        border-radius: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="网页计算器">
+    <header class="heading">
+      <h1>计算器</h1>
+      <span class="keyboard-hint">也可使用键盘</span>
+    </header>
+
+    <section class="display" aria-live="polite" aria-atomic="true">
+      <div class="expression" id="expression"></div>
+      <div class="current-value" id="display">0</div>
+    </section>
+
+    <div class="keys">
+      <button class="utility" type="button" data-action="clear" aria-label="清除">AC</button>
+      <button class="utility" type="button" data-action="sign" aria-label="正负切换">+/−</button>
+      <button class="utility" type="button" data-action="percent" aria-label="百分比">%</button>
+      <button class="operator" type="button" data-operator="/" aria-label="除">÷</button>
+
+      <button type="button" data-digit="7">7</button>
+      <button type="button" data-digit="8">8</button>
+      <button type="button" data-digit="9">9</button>
+      <button class="operator" type="button" data-operator="*" aria-label="乘">×</button>
+
+      <button type="button" data-digit="4">4</button>
+      <button type="button" data-digit="5">5</button>
+      <button type="button" data-digit="6">6</button>
+      <button class="operator" type="button" data-operator="-" aria-label="减">−</button>
+
+      <button type="button" data-digit="1">1</button>
+      <button type="button" data-digit="2">2</button>
+      <button type="button" data-digit="3">3</button>
+      <button class="operator" type="button" data-operator="+" aria-label="加">+</button>
+
+      <button class="zero" type="button" data-digit="0">0</button>
+      <button type="button" data-action="decimal" aria-label="小数点">.</button>
+      <button class="equals" type="button" data-action="equals" aria-label="等于">=</button>
+    </div>
+  </main>
+
+  <script>
+    const display = document.getElementById("display");
+    const expression = document.getElementById("expression");
+    const keys = document.querySelector(".keys");
+
+    let currentInput = "0";
+    let previousValue = null;
+    let pendingOperator = null;
+    let shouldResetInput = false;
+    let expressionText = "";
+
+    const operatorSymbols = {
+      "/": "÷",
+      "*": "×",
+      "-": "−",
+      "+": "+"
+    };
+
+    function render() {
+      display.textContent = currentInput;
+      expression.textContent = expressionText;
+    }
+
+    function formatResult(value) {
+      return String(Number(value.toPrecision(12)));
+    }
+
+    function calculate(left, right, operator) {
+      switch (operator) {
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        case "/":
+          return right === 0 ? null : left / right;
+        default:
+          return right;
+      }
+    }
+
+    function showCalculationError(message) {
+      currentInput = message;
+      previousValue = null;
+      pendingOperator = null;
+      shouldResetInput = true;
+      expressionText = "";
+      render();
+    }
+
+    function enterDigit(digit) {
+      if (shouldResetInput || currentInput === "Error" || currentInput === "不能除以零") {
+        currentInput = digit;
+        shouldResetInput = false;
+        expressionText = "";
+      } else if (currentInput === "0") {
+        currentInput = digit;
+      } else if (currentInput.length < 16) {
+        currentInput += digit;
+      }
+      render();
+    }
+
+    function enterDecimal() {
+      if (shouldResetInput || currentInput === "Error" || currentInput === "不能除以零") {
+        currentInput = "0.";
+        shouldResetInput = false;
+        expressionText = "";
+      } else if (!currentInput.includes(".")) {
+        currentInput += ".";
+      }
+      render();
+    }
+
+    function chooseOperator(nextOperator) {
+      if (currentInput === "Error" || currentInput === "不能除以零") {
+        return;
+      }
+
+      const inputValue = Number(currentInput);
+      if (pendingOperator && !shouldResetInput) {
+        const result = calculate(previousValue, inputValue, pendingOperator);
+        if (result === null) {
+          showCalculationError("不能除以零");
+          return;
+        }
+        if (!Number.isFinite(result)) {
+          showCalculationError("Error");
+          return;
+        }
+        currentInput = formatResult(result);
+        previousValue = result;
+      } else {
+        previousValue = inputValue;
+      }
+
+      pendingOperator = nextOperator;
+      shouldResetInput = true;
+      expressionText = `${formatResult(previousValue)} ${operatorSymbols[nextOperator]}`;
+      render();
+    }
+
+    function calculateResult() {
+      if (!pendingOperator || previousValue === null || currentInput === "Error" || currentInput === "不能除以零") {
+        return;
+      }
+
+      const rightValue = Number(currentInput);
+      const leftValue = previousValue;
+      const operator = pendingOperator;
+      const result = calculate(leftValue, rightValue, operator);
+
+      if (result === null) {
+        showCalculationError("不能除以零");
+        return;
+      }
+      if (!Number.isFinite(result)) {
+        showCalculationError("Error");
+        return;
+      }
+
+      expressionText = `${formatResult(leftValue)} ${operatorSymbols[operator]} ${formatResult(rightValue)} =`;
+      currentInput = formatResult(result);
+      previousValue = null;
+      pendingOperator = null;
+      shouldResetInput = true;
+      render();
+    }
+
+    function performAction(action) {
+      if (action === "clear") {
+        currentInput = "0";
+        previousValue = null;
+        pendingOperator = null;
+        shouldResetInput = false;
+        expressionText = "";
+      } else if (action === "sign" && currentInput !== "Error" && currentInput !== "不能除以零") {
+        currentInput = formatResult(-Number(currentInput));
+      } else if (action === "percent" && currentInput !== "Error" && currentInput !== "不能除以零") {
+        currentInput = formatResult(Number(currentInput) / 100);
+      } else if (action === "decimal") {
+        enterDecimal();
+        return;
+      } else if (action === "equals") {
+        calculateResult();
+        return;
+      }
+      render();
+    }
+
+    function handleKey(key) {
+      if (/^[0-9]$/.test(key)) {
+        enterDigit(key);
+      } else if (key === ".") {
+        enterDecimal();
+      } else if (Object.prototype.hasOwnProperty.call(operatorSymbols, key)) {
+        chooseOperator(key);
+      } else if (key === "Enter" || key === "=") {
+        calculateResult();
+      } else if (key === "Escape") {
+        performAction("clear");
+      } else if (key === "%") {
+        performAction("percent");
+      }
+    }
+
+    keys.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) {
+        return;
+      }
+
+      if (button.dataset.digit !== undefined) {
+        enterDigit(button.dataset.digit);
+      } else if (button.dataset.operator) {
+        chooseOperator(button.dataset.operator);
+      } else {
+        performAction(button.dataset.action);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (/^[0-9.]$/.test(event.key) || Object.prototype.hasOwnProperty.call(operatorSymbols, event.key) ||
+          ["Enter", "=", "Escape", "%"].includes(event.key)) {
+        event.preventDefault();
+        handleKey(event.key);
+      }
+    });
+  </script>
+</body>
+</html>
